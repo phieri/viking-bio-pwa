@@ -76,6 +76,11 @@ The bridge owns outbound webhook delivery during runtime; the configurator stays
 responsible for provisioning the Pico and managing the local USB setup flow.
 The Pico's signed TCP client does not support TLS. Leave `INGEST_TCP_TLS=false`
 for a direct Pico connection; enabling it prevents the Pico from connecting.
+The bridge sends alert events as JSON webhook requests directly to the configured
+URL. The configurator does not deliver notifications. Services such as
+[ntfy](https://ntfy.sh/) can provide phone notifications, but the bridge's webhook
+format is not ntfy's publish format; use a compatible relay to translate the
+bridge request into an ntfy publish request.
 When setting an HTTPS webhook URL, the configurator connects to the endpoint
 using the computer's trusted CA store, verifies its certificate and hostname,
 then transfers the matching trusted root CA to the Pico over USB before saving
@@ -128,7 +133,7 @@ The configurator allows you to:
 - Set WiFi SSID + password
 - Set Wi-Fi country code
 - Set server address and port
-- Set the bridge webhook URL for `push-pwa/public/webhook.php`
+- Set the bridge's outbound webhook URL for an external notification service or compatible relay
 - Automatically provision the trusted webhook CA for HTTPS, or manually provision a private CA
 - Provision and sync a per-device telemetry key over USB
 - Clear all stored credentials
@@ -168,7 +173,7 @@ port and sends length-prefixed JSON frames:
 
 The configurator verifies the per-device HMAC signature, persists `last_seq` for
 anti-replay protection, forwards accepted messages asynchronously into the
-normal state/update/notification pipeline, and writes overflow traffic to
+normal state/update pipeline, and writes overflow traffic to
 `<DATA_DIR>/ingest-fallback.log`. At most 64 ingest connections are handled
 concurrently; connections accepted while that limit is full are closed.
 

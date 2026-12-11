@@ -7,8 +7,8 @@ The active system has a strict process and language boundary:
 - `pico-bridge/` is firmware written in C for Raspberry Pi Pico W / Pico 2 W.
 - `pico-bridge/libvikingbio/` is the shared protocol parser library used by the bridge.
 - `configurator/` is the Go configurator runtime and local API host.
-- `push-pwa/` is the browser push notification frontend used to register subscriptions and deliver alerts to operators.
 - The firmware and the configurator communicate over a signed framed TCP ingest channel.
+- The bridge sends alert webhooks independently to an external notification service, if configured.
 - The bridge opens the ingest connection as soon as Wi‑Fi and the server/key are configured (without waiting for serial data) and sends a signed `diag` frame (RSSI, LittleFS health, flame-on time, window) every 60 seconds; the configurator logs it.
 
 There is no cgo, no FFI, and no shared-memory boundary between the firmware and the configurator.
@@ -37,8 +37,8 @@ Current frame payload:
 ```
 
 The configurator verifies the device-specific HMAC, checks replay ordering via the
-persisted sequence number, and updates its local runtime state. Alerts are sent
-separately from the Pico to the push app's webhook.
+persisted sequence number, and updates its local runtime state. Alert webhooks are
+sent separately by the Pico and do not pass through the configurator.
 
 ## Memory ownership and lifetime
 
@@ -58,7 +58,7 @@ separately from the Pico to the push app's webhook.
 ### Linux-host performance and isolation
 
 The Linux-specific options in this section apply only to the Go configurator host.
-The Pico firmware does not run Linux, and the push PWA is a separate browser app.
+The Pico firmware does not run Linux.
 The current ingest path uses Go networking, accepts frames up to 4096 bytes, and
 hands accepted telemetry to a bounded queue. Keep this path as the default: do not
 add a native I/O backend unless profiling shows that ingest I/O is a bottleneck.
@@ -97,7 +97,9 @@ rather than silently weakening path constraints.
 ## Notification delivery ownership
 
 - The configurator stores the latest telemetry in memory for its local UI; it does
-  not deliver browser push notifications.
-- The active browser notification flow is the `push-pwa/` app, which maintains VAPID subscriptions and delivers operator-facing alerts.
-- The Pico sends flame/error/stale alerts and heartbeat payloads to its configured
-  outbound webhook independently of the TCP telemetry connection.
+  not deliver notifications.
+- The Pico sends flame/error/stale alerts and heartbeat payloads as JSON to its
+  configured outbound webhook independently of the TCP telemetry connection.
+- External services such as [ntfy](https://ntfy.sh/) can provide phone notifications.
+  The bridge's JSON webhook format is not ntfy's publish format, so use a compatible
+  relay to translate the request when integrating with ntfy.
