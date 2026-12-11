@@ -39,6 +39,9 @@ func loadDotEnv(path string) {
 	}
 	f, err := os.Open(path)
 	if err != nil {
+		if !errors.Is(err, os.ErrNotExist) {
+			log.Printf("config: failed to open %s: %v", path, err)
+		}
 		return
 	}
 	defer f.Close()
@@ -61,8 +64,10 @@ func loadDotEnv(path string) {
 		if len(value) >= 2 && value[0] == '"' && value[len(value)-1] == '"' {
 			value = value[1 : len(value)-1]
 		}
-		if os.Getenv(key) == "" {
-			_ = os.Setenv(key, value)
+		if _, exists := os.LookupEnv(key); !exists {
+			if err := os.Setenv(key, value); err != nil {
+				log.Printf("config: invalid key %q in %s: %v", key, path, err)
+			}
 		}
 	}
 	if err := scanner.Err(); err != nil {
