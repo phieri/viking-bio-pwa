@@ -8,7 +8,7 @@ The active system has a strict process and language boundary:
 - `pico-bridge/libvikingbio/` is the shared protocol parser library used by the bridge.
 - `configurator/` is the Go configurator runtime and local API host.
 - The firmware and the configurator communicate over a signed framed TCP ingest channel.
-- The bridge sends alert webhooks independently to an external notification service, if configured.
+- The bridge publishes alert messages independently to a configured ntfy topic, if configured.
 - The bridge opens the ingest connection as soon as Wi‑Fi and the server/key are configured (without waiting for serial data) and sends a signed `diag` frame (RSSI, LittleFS health, flame-on time, window) every 60 seconds; the configurator logs it.
 
 There is no cgo, no FFI, and no shared-memory boundary between the firmware and the configurator.
@@ -37,7 +37,7 @@ Current frame payload:
 ```
 
 The configurator verifies the device-specific HMAC, checks replay ordering via the
-persisted sequence number, and updates its local runtime state. Alert webhooks are
+persisted sequence number, and updates its local runtime state. Alert notifications are
 sent separately by the Pico and do not pass through the configurator.
 
 ## Memory ownership and lifetime
@@ -100,6 +100,7 @@ rather than silently weakening path constraints.
   not deliver notifications.
 - The Pico sends flame/error/stale alerts and heartbeat payloads as JSON to its
   configured outbound webhook independently of the TCP telemetry connection.
-- External services such as [ntfy](https://ntfy.sh/) can provide phone notifications.
-  The bridge's JSON webhook format is not ntfy's publish format, so use a compatible
-  relay to translate the request when integrating with ntfy.
+- The bridge publishes notifications directly to an [ntfy](https://ntfy.sh/) topic using
+  ntfy's HTTP API; no relay is needed. Self-host ntfy on the home network for control over
+  notification delivery. Configure the bridge with the server and topic URL, for example
+  `https://ntfy.example.com/viking-bio`.
