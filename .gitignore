@@ -35,12 +35,6 @@ configurator/data/server.crt
 configurator/data/server.key
 configurator/.env
 
-# PHP push app runtime data
-push-pwa/vendor/
-push-pwa/.env
-push-pwa/storage/*.json
-push-pwa/storage/*.yml
-
 # Marketing site build output
 # Built HTML is generated in CI and uploaded as a Pages artifact rather than committed.
 docs/node_modules/
