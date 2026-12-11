@@ -76,12 +76,15 @@ The bridge owns outbound webhook delivery during runtime; the configurator stays
 responsible for provisioning the Pico and managing the local USB setup flow.
 The Pico's signed TCP client does not support TLS. Leave `INGEST_TCP_TLS=false`
 for a direct Pico connection; enabling it prevents the Pico from connecting.
-The bridge sends alert events as JSON webhook requests directly to the configured
-URL. The configurator does not deliver notifications. Services such as
-[ntfy](https://ntfy.sh/) can provide phone notifications, but the bridge's webhook
-format is not ntfy's publish format; use a compatible relay to translate the
-bridge request into an ntfy publish request.
-When setting an HTTPS webhook URL, the configurator connects to the endpoint
+The bridge publishes alert and heartbeat messages directly to the configured ntfy
+topic using ntfy's HTTP API; the configurator does not deliver notifications.
+Self-host ntfy on your home network for control over notification delivery and
+data. Set the bridge URL to your ntfy server and topic, for example
+`https://ntfy.example.com/viking-bio`; no relay is required. The bridge sends a
+plain-text message and supports ntfy access tokens over HTTPS. For an authenticated
+topic, include the token as URL user-info, for example
+`https://tk_example@ntfy.example.com/viking-bio`; the bridge sends it as a Bearer token.
+When setting an HTTPS ntfy URL, the configurator connects to the endpoint
 using the computer's trusted CA store, verifies its certificate and hostname,
 then transfers the matching trusted root CA to the Pico over USB before saving
 the URL. Reboot the Pico to apply the settings. The Pico verifies the
@@ -133,7 +136,7 @@ The configurator allows you to:
 - Set WiFi SSID + password
 - Set Wi-Fi country code
 - Set server address and port
-- Set the bridge's outbound webhook URL for an external notification service or compatible relay
+- Set the bridge's outbound URL to an ntfy server and topic
 - Automatically provision the trusted webhook CA for HTTPS, or manually provision a private CA
 - Provision and sync a per-device telemetry key over USB
 - Clear all stored credentials

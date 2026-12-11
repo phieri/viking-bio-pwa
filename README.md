@@ -1,6 +1,6 @@
 # Viking Bio Networking
 
-Viking Bio Networking connects a Viking Bio 20 pellet burner to a Pico bridge and a Go configurator. The bridge can also send alerts to an external webhook service.
+Viking Bio Networking connects a Viking Bio 20 pellet burner to a Pico bridge and a Go configurator. The bridge can also publish alerts to an ntfy notification topic.
 
 ## Components
 
@@ -12,13 +12,14 @@ Viking Bio Networking connects a Viking Bio 20 pellet burner to a Pico bridge an
 
 ```text
 Viking Bio 20 ──UART──► Pico bridge ──signed TCP──► configurator
-                           └──webhook alerts──► external notification service
+                           └──ntfy alerts──► ntfy topic (self-hosted recommended)
 ```
 
-For phone notifications, services such as [ntfy](https://ntfy.sh/) are an option. The bridge sends
-structured JSON webhook requests, so ntfy needs a compatible relay to translate those requests
-into ntfy's publish API. The webhook target is configured on the bridge; the configurator does not
-send alerts.
+For phone notifications, the bridge publishes directly to an [ntfy](https://ntfy.sh/) topic using
+ntfy's HTTP API. Self-host ntfy on your home network to keep notification delivery under your
+control. Set the bridge's webhook URL to your server and topic, for example
+`https://ntfy.example.com/viking-bio`; the configurator provisions this URL but does not send
+alerts. No relay is required.
 
 ## Quick start
 

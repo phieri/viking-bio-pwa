@@ -27,7 +27,6 @@
 #define WEBHOOK_RETRY_MS 30000
 #define WEBHOOK_TIMEOUT_MS 10000
 #define WEBHOOK_QUEUE_LEN 4
-#define WEBHOOK_JSON_MAX 384
 #define WEBHOOK_BODY_MAX 512
 #define WEBHOOK_HEARTBEAT_INTERVAL_MS (24ULL * 60ULL * 60ULL * 1000ULL)
 
@@ -48,7 +47,7 @@ static bool s_lwip_ready = false;
 
 static void send_http_request(void);
 static void webhook_err_cb(void *arg, err_t err);
-static bool build_payload(const vikingbio_data_t *data, const char *type, const char *detail,
+static bool build_message(const vikingbio_data_t *data, const char *type, const char *detail,
 						  char *out, size_t out_len);
 
 static char s_host[WIFI_SERVER_IP_MAX_LEN + 1];
@@ -72,7 +71,7 @@ static uint64_t s_last_flame_transition_ms = 0;
 static bool s_last_flame_state_known = false;
 static bool s_last_flame_state = false;
 
-static bool queue_push(const char *json);
+static bool queue_push(const char *message);
 
 static bool read_wifi_rssi(int *rssi_dbm) {
 	if (rssi_dbm == NULL) {
@@ -174,16 +173,16 @@ static bool queue_heartbeat(void) {
 	vikingbio_get_current_data(&snapshot);
 	uint64_t now_ms = to_ms_since_boot(get_absolute_time());
 	commit_heartbeat_summary(now_ms, snapshot.flame_detected);
-	char payload[WEBHOOK_BODY_MAX];
-	if (!build_payload(&snapshot, "heartbeat", "alive", payload, sizeof(payload))) {
-		printf("webhook: failed to build heartbeat payload\n");
+	char message[WEBHOOK_BODY_MAX];
+	if (!build_message(&snapshot, "heartbeat", "alive", message, sizeof(message))) {
+		printf("webhook: failed to build heartbeat message\n");
 		return false;
 	}
 	cyw43_arch_lwip_begin();
-	bool queued = queue_push(payload);
+	bool queued = queue_push(message);
 	cyw43_arch_lwip_end();
 	if (!queued) {
-		printf("webhook: failed to queue heartbeat payload\n");
+		printf("webhook: failed to queue heartbeat message\n");
 		return false;
 	}
 	record_heartbeat_sent();
@@ -208,8 +207,8 @@ static void clear_queue(void) {
 	s_queue_count = 0;
 }
 
-static bool queue_push(const char *json) {
-	if (json == NULL || json[0] == '\0') {
+static bool queue_push(const char *message) {
+	if (message == NULL || message[0] == '\0') {
 		return false;
 	}
 	if (s_queue_count >= WEBHOOK_QUEUE_LEN) {
@@ -218,7 +217,7 @@ static bool queue_push(const char *json) {
 	}
 
 	size_t slot = (s_queue_head + s_queue_count) % WEBHOOK_QUEUE_LEN;
-	snprintf(s_queue[slot], sizeof(s_queue[slot]), "%s", json);
+	snprintf(s_queue[slot], sizeof(s_queue[slot]), "%s", message);
 	s_queue_count++;
 	return true;
 }
@@ -516,7 +515,7 @@ bool http_webhook_valid_https_url(const char *url) {
 	return valid;
 }
 
-static bool build_payload(const vikingbio_data_t *data, const char *type, const char *detail,
+static bool build_message(const vikingbio_data_t *data, const char *type, const char *detail,
 						  char *out, size_t out_len) {
 	if (data == NULL || type == NULL || out == NULL || out_len < 64) {
 		return false;
@@ -543,29 +542,28 @@ static bool build_payload(const vikingbio_data_t *data, const char *type, const 
 			window_ms = WEBHOOK_HEARTBEAT_INTERVAL_MS;
 		}
 		int written;
-		const char *rssi_value = have_rssi ? "" : "null";
+		const char *rssi_value = have_rssi ? "" : "unavailable";
 		char rssi_buf[32];
 		if (have_rssi) {
 			snprintf(rssi_buf, sizeof(rssi_buf), "%d", rssi);
 			rssi_value = rssi_buf;
 		}
 		written = snprintf(out, out_len,
-				"{\"device\":\"%s\",\"type\":\"%s\",\"detail\":\"%s\",\"rssi\":%s,\"lfs_ok\":%s,\"flame_on_ms\":%llu,\"window_ms\":%llu}",
-				device, type, detail_text, rssi_value,
-				lfs_healthy ? "true" : "false",
+				"Viking Bio %s heartbeat: Wi-Fi RSSI %s%s; filesystem %s; flame on %llu ms over %llu ms",
+				device, rssi_value, have_rssi ? " dBm" : "",
+				lfs_healthy ? "healthy" : "error",
 				(unsigned long long)s_flame_on_ms_since_last_heartbeat,
 				(unsigned long long)window_ms);
 		return written > 0 && written < (int)out_len;
 	}
 
 	int written = snprintf(out, out_len,
-				"{\"device\":\"%s\",\"type\":\"%s\",\"detail\":\"%s\",\"flame\":%s,\"fan\":%u,\"temp\":%u,\"err\":%u,\"valid\":%s}",
+				"Viking Bio %s %s: %s; flame %s, fan %u, temperature %u, error %u",
 				device, type, detail_text,
-				data->flame_detected ? "true" : "false",
+				data->flame_detected ? "on" : "off",
 				(unsigned)data->fan_speed,
 				(unsigned)data->temperature,
-				(unsigned)data->error_code,
-				data->valid ? "true" : "false");
+				(unsigned)data->error_code);
 	return written > 0 && written < (int)out_len;
 }
 
@@ -609,8 +607,8 @@ static void start_connection(void) {
 }
 
 static void send_http_request(void) {
-	const char *pending_json = queue_peek();
-	if (s_pcb == NULL || pending_json == NULL || pending_json[0] == '\0') {
+	const char *pending_message = queue_peek();
+	if (s_pcb == NULL || pending_message == NULL || pending_message[0] == '\0') {
 		return;
 	}
 
@@ -630,29 +628,31 @@ static void send_http_request(void) {
 			return;
 		}
 	}
-	size_t body_len = strlen(pending_json);
+	size_t body_len = strlen(pending_message);
 	int len;
 	if (s_auth_token[0] != '\0') {
 		len = snprintf(request, sizeof(request),
 				"POST %s HTTP/1.1\r\n"
 				"Host: %s\r\n"
-				"X-Webhook-Token: %s\r\n"
-				"Content-Type: application/json\r\n"
+				"Authorization: Bearer %s\r\n"
+				"Content-Type: text/plain; charset=utf-8\r\n"
+				"Title: Viking Bio\r\n"
 				"Content-Length: %zu\r\n"
 				"Connection: close\r\n"
 				"\r\n"
 				"%s",
-				s_path, host_header, s_auth_token, body_len, pending_json);
+				s_path, host_header, s_auth_token, body_len, pending_message);
 	} else {
 		len = snprintf(request, sizeof(request),
 				"POST %s HTTP/1.1\r\n"
 				"Host: %s\r\n"
-				"Content-Type: application/json\r\n"
+				"Content-Type: text/plain; charset=utf-8\r\n"
+				"Title: Viking Bio\r\n"
 				"Content-Length: %zu\r\n"
 				"Connection: close\r\n"
 				"\r\n"
 				"%s",
-				s_path, host_header, body_len, pending_json);
+				s_path, host_header, body_len, pending_message);
 	}
 	if (len <= 0 || (size_t)len >= sizeof(request)) {
 		printf("webhook: request too large\n");
@@ -744,16 +744,16 @@ void http_webhook_send_alert(const vikingbio_data_t *data, const char *type, con
 	if (strcmp(type, "flame") == 0) {
 		update_flame_activity(data->flame_detected, to_ms_since_boot(get_absolute_time()));
 	}
-	char payload[WEBHOOK_BODY_MAX];
-	if (!build_payload(data, type, detail, payload, sizeof(payload))) {
-		printf("webhook: failed to build alert payload\n");
+	char message[WEBHOOK_BODY_MAX];
+	if (!build_message(data, type, detail, message, sizeof(message))) {
+		printf("webhook: failed to build alert message\n");
 		return;
 	}
 	if (s_lwip_ready) cyw43_arch_lwip_begin();
-	bool queued = queue_push(payload);
+	bool queued = queue_push(message);
 	if (s_lwip_ready) cyw43_arch_lwip_end();
 	if (!queued) {
-		printf("webhook: failed to queue alert payload\n");
+		printf("webhook: failed to queue alert message\n");
 		return;
 	}
 }

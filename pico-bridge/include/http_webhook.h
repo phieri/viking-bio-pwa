@@ -45,9 +45,9 @@ bool http_webhook_valid_https_url(const char *url);
 bool http_webhook_is_configured(void);
 
 /**
- * Queue an outbound webhook alert payload. The payload is delivered asynchronously,
+ * Queue an outbound ntfy alert message. The message is delivered asynchronously,
  * and the current TCP telemetry stream remains untouched.
- * @param data  Burner data snapshot used for the alert payload.
+ * @param data  Burner data snapshot used for the alert message.
  * @param type  Alert category (for example "flame" or "error").
  * @param detail Optional short detail string.
  */

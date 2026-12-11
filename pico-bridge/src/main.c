@@ -147,7 +147,7 @@ static void print_usb_help(void) {
 	printf("  PORT=<port>      – set configurator server port (default %d)\n", WIFI_SERVER_PORT_DEFAULT);
 	printf("  DEVICEKEY=<key>  – set telemetry device key (max %d characters)\n",
 		   WIFI_DEVICE_KEY_MAX_LEN);
-	printf("  WEBHOOK=<url>    – set bridge notification webhook (max %d characters)\n",
+	printf("  WEBHOOK=<url>    – set ntfy server/topic URL (max %d characters)\n",
 		   WIFI_WEBHOOK_URL_MAX_LEN);
 	printf("  CABEGIN=<bytes>  – begin DER CA transfer (1–4096 bytes)\n");
 	printf("  CACHUNK=<hex>    – append up to 64 bytes of DER\n");

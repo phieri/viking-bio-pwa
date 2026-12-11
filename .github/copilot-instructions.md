@@ -12,12 +12,12 @@ There are three active components:
 3. **`configurator/`** - Go configurator/runtime. It receives signed telemetry, manages the Pico
    configuration flow, and listens for the local TCP ingest stream used by the Pico bridge.
    It does not serve a dashboard anymore.
-The bridge can send alert events as JSON webhooks to an external notification service. The
-configurator provisions the webhook URL but does not deliver alerts. Services such as ntfy can
-be used through a compatible relay that translates the bridge's JSON requests to the service API.
+The bridge publishes alert and heartbeat messages directly to an ntfy topic using ntfy's HTTP API.
+The configurator provisions the ntfy URL but does not deliver alerts. Recommend self-hosting ntfy
+on the local network; no relay is required.
 
-The active runtime architecture is: burner -> Pico bridge -> configurator ingest, with alerts sent
-separately from the bridge to an optional external webhook service.
+The active runtime architecture is: burner -> Pico bridge -> configurator ingest, with
+notifications published separately from the bridge to an optional ntfy topic.
 Older docs, memories, and stale README-era notes may still mention an older runtime directory,
 old Node.js paths, or legacy webhook flows; verify against the current code and CI workflow
 before acting.
@@ -106,7 +106,7 @@ Go configurator
 └── no dashboard endpoint is served from the configurator
 
 Optional notification service
-└── receives JSON alert webhooks directly from the Pico bridge (a relay may be needed)
+└── receives ntfy messages directly from the Pico bridge (self-hosting is recommended)
 ```
 
 ### Configurator details
@@ -117,9 +117,8 @@ Optional notification service
 - The mDNS advertises the configurator as `_viking-bio._tcp` on the ingest port from the
   `mdns` package; there is no browser-facing HTTP API in the configurator.
 - `MDNS_DISABLE=1` disables mDNS advertisement and is used in CI smoke-test runs.
-- Alert notifications are sent by the bridge to its configured webhook target, not by the
-  configurator. The bridge sends JSON; services such as ntfy need a compatible relay to translate
-  this payload to their publishing API.
+- Alert notifications are published by the bridge to its configured ntfy topic, not by the
+  configurator. The bridge uses ntfy's HTTP API directly; self-host ntfy on the local network.
 - The marketing landing page now uses Astro SSG in `docs/`; `docs/dist/` is generated during CI
   and published as a GitHub Pages artifact rather than checked into git. Do not commit built HTML
   or custom post-build HTML snapshots under `docs/`.
@@ -136,8 +135,8 @@ Optional notification service
   currently `9000`.
 - The Pico passively listens for unsolicited mDNS announcements from the configurator; it does
   not actively query for services.
-- The bridge owns the outbound webhook target and sends alert payloads from the Pico itself; the
-  Go runtime does not deliver those webhooks.
+- The bridge owns the outbound ntfy target and sends alert messages from the Pico itself; the
+  Go runtime does not deliver those notifications.
 
 ## Build, test, and validation
 
