@@ -43,6 +43,10 @@ jobs:
       working-directory: configurator
       run: CGO_ENABLED=1 golangci-lint run ./...
 
+    - name: Check Go formatting
+      working-directory: configurator
+      run: golangci-lint fmt --diff
+
     - name: go vet
       working-directory: configurator
       run: CGO_ENABLED=1 go vet ./...
