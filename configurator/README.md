@@ -65,6 +65,11 @@ The configurator loads configuration in this order (earlier sources take precede
    but an existing file is never overwritten or reset; the binary only fills in a template when
    the file is missing.
 
+An explicitly empty value also takes precedence over later sources; individual settings may
+then use their documented defaults. Set `DATA_DIR` in the environment or `.env` to select the
+directory from which `viking-bio.conf` is read. Missing configuration files are optional; other
+file read errors and invalid environment variable names are logged.
+
 Example `.env` / `viking-bio.conf` snippet:
 
 ```env
