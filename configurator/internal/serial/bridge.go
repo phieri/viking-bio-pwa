@@ -334,9 +334,9 @@ func (b *Bridge) ParseStatus(lines []string) StatusResult {
 				r.Port = 0
 				break
 			}
-			if idx := strings.LastIndex(value, ":"); idx > 0 {
-				r.Server = strings.TrimSpace(value[:idx])
-				n, err := strconv.Atoi(strings.TrimSpace(value[idx+1:]))
+			if server, port, found := strings.CutLast(value, ":"); found && server != "" {
+				r.Server = strings.TrimSpace(server)
+				n, err := strconv.Atoi(strings.TrimSpace(port))
 				if err != nil {
 					log.Printf("serial: parse server port value: %v", err)
 				} else {

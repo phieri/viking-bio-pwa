@@ -143,7 +143,7 @@ Optional notification service
 ### Configurator
 
 The configurator is a Go module in `configurator/` (`module github.com/phieri/viking-bio-pwa/configurator`) and
-currently targets Go 1.26. The CI workflow in `.github/workflows/build-configurator.yml` is the
+currently targets Go 1.27. The CI workflow in `.github/workflows/build-configurator.yml` is the
 source of truth for configurator validation.
 
 On Linux, install the Fyne GUI dependencies before building the configurator path:
