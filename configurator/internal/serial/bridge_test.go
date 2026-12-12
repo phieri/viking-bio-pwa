@@ -138,6 +138,29 @@ func TestParseStatusIgnoresUnconfiguredServer(t *testing.T) {
 	}
 }
 
+func TestParseStatusServerFormats(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		value  string
+		server string
+		port   int
+	}{
+		{"fd00::1:9000", "fd00::1", 9000},
+		{"hostname: 9000", "hostname", 9000},
+		{"hostname", "hostname", 0},
+		{":9000", ":9000", 0},
+		{"hostname:invalid", "hostname", 0},
+	} {
+		t.Run(tc.value, func(t *testing.T) {
+			status := New("/dev/null").ParseStatus([]string{"server: " + tc.value})
+			if status.Server != tc.server || status.Port != tc.port {
+				t.Fatalf("got %q:%d, want %q:%d", status.Server, status.Port, tc.server, tc.port)
+			}
+		})
+	}
+}
+
 func TestSelectAutoPortEmptyList(t *testing.T) {
 	t.Parallel()
 

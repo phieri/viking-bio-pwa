@@ -29,7 +29,7 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@v7
       with:
-        go-version: '1.26.0'
+        go-version-file: configurator/go.mod
         cache-dependency-path: configurator/go.sum
 
     - name: Install Fyne build dependencies
@@ -37,11 +37,11 @@ jobs:
 
     - name: Install golangci-lint
       working-directory: configurator
-      run: GOTOOLCHAIN=go1.26.0 go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
+      run: go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
 
     - name: golangci-lint
       working-directory: configurator
-      run: GOTOOLCHAIN=go1.26.0 CGO_ENABLED=1 golangci-lint run ./...
+      run: CGO_ENABLED=1 golangci-lint run ./...
 
     - name: go vet
       working-directory: configurator

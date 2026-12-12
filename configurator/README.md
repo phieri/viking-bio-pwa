@@ -7,6 +7,8 @@ payloads itself.
 
 ## Build
 
+Go 1.27 or later is required. On macOS, Go 1.27 requires macOS 13 Ventura or later.
+
 Build the desktop GUI version on Ubuntu/Linux with CGO enabled. The GUI is compiled from the `cgo` build tag and falls back to the TUI only when no graphical display is available.
 
 ```bash
