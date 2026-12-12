@@ -82,7 +82,7 @@ func discoverWebhookCA(rawURL string) ([]byte, error) {
 	return discoverWebhookCAWithRoots(rawURL, nil)
 }
 
-func discoverWebhookCAWithRoots(rawURL string, roots *x509.CertPool) ([]byte, error) {
+func discoverWebhookCAWithRoots(rawURL string, roots *x509.CertPool) (result []byte, resultErr error) {
 	target, err := url.Parse(rawURL)
 	if err != nil {
 		return nil, errors.New("invalid HTTPS webhook URL")
@@ -119,7 +119,12 @@ func discoverWebhookCAWithRoots(rawURL string, roots *x509.CertPool) ([]byte, er
 	if err != nil {
 		return nil, fmt.Errorf("connect to and verify HTTPS webhook: %w", err)
 	}
-	defer connection.Close()
+	defer func() {
+		if err := connection.Close(); err != nil {
+			result = nil
+			resultErr = errors.Join(resultErr, fmt.Errorf("close HTTPS webhook connection: %w", err))
+		}
+	}()
 
 	tlsConnection, ok := connection.(*tls.Conn)
 	if !ok {

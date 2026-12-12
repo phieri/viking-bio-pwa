@@ -324,38 +324,38 @@ func commandConfirmationError(lines []string, confirmation string) error {
 
 func formatDeviceStatus(localizer provisioningLocalizer, status *serial.StatusResult, prefix string) string {
 	var sb strings.Builder
-	sb.WriteString(fmt.Sprintf("%s%-10s ", prefix, localizer.Text("field.wifi")+":"))
+	fmt.Fprintf(&sb, "%s%-10s ", prefix, localizer.Text("field.wifi")+":")
 	if status.Connected {
 		sb.WriteString(localizer.Text("status.wifi.connected") + "\n")
 	} else {
 		sb.WriteString(localizer.Text("status.wifi.disconnected") + "\n")
 	}
 	for _, addr := range status.Addresses {
-		sb.WriteString(fmt.Sprintf("%s%-10s %s\n", prefix, localizer.Text("field.address")+":", addr))
+		fmt.Fprintf(&sb, "%s%-10s %s\n", prefix, localizer.Text("field.address")+":", addr)
 	}
 	if status.Country != "" {
-		sb.WriteString(fmt.Sprintf("%s%-10s %s\n", prefix, localizer.Text("field.country")+":", localizer.regionLabel(status.Country)))
+		fmt.Fprintf(&sb, "%s%-10s %s\n", prefix, localizer.Text("field.country")+":", localizer.regionLabel(status.Country))
 	}
 	if status.DeviceID != "" {
-		sb.WriteString(fmt.Sprintf("%s%-10s %s\n", prefix, localizer.Text("field.device")+":", status.DeviceID))
+		fmt.Fprintf(&sb, "%s%-10s %s\n", prefix, localizer.Text("field.device")+":", status.DeviceID)
 	}
 	if status.FirmwareVersion != "" {
-		sb.WriteString(fmt.Sprintf("%s%-10s %s\n", prefix, localizer.Text("field.firmware")+":", status.FirmwareVersion))
+		fmt.Fprintf(&sb, "%s%-10s %s\n", prefix, localizer.Text("field.firmware")+":", status.FirmwareVersion)
 	}
 	if status.Server != "" {
-		sb.WriteString(fmt.Sprintf("%s%-10s %s:%d\n", prefix, localizer.Text("field.server")+":", status.Server, status.Port))
+		fmt.Fprintf(&sb, "%s%-10s %s:%d\n", prefix, localizer.Text("field.server")+":", status.Server, status.Port)
 	}
 	if status.Telemetry != "" {
-		sb.WriteString(fmt.Sprintf("%s%-10s %s\n", prefix, localizer.Text("field.telemetry")+":", status.Telemetry))
+		fmt.Fprintf(&sb, "%s%-10s %s\n", prefix, localizer.Text("field.telemetry")+":", status.Telemetry)
 	}
 	if status.DeviceKey != "" {
-		sb.WriteString(fmt.Sprintf("%s%-10s %s\n", prefix, localizer.Text("field.device_key")+":", maskSensitiveConfiguredValue(status.DeviceKey)))
+		fmt.Fprintf(&sb, "%s%-10s %s\n", prefix, localizer.Text("field.device_key")+":", maskSensitiveConfiguredValue(status.DeviceKey))
 	}
 	if status.Webhook != "" {
-		sb.WriteString(fmt.Sprintf("%s%-10s %s\n", prefix, localizer.Text("field.webhook")+":", normaliseConfiguredValue(status.Webhook)))
+		fmt.Fprintf(&sb, "%s%-10s %s\n", prefix, localizer.Text("field.webhook")+":", normaliseConfiguredValue(status.Webhook))
 	}
 	if status.WebhookCA != "" {
-		sb.WriteString(fmt.Sprintf("%s%-10s %s\n", prefix, localizer.Text("field.webhook_ca")+":", status.WebhookCA))
+		fmt.Fprintf(&sb, "%s%-10s %s\n", prefix, localizer.Text("field.webhook_ca")+":", status.WebhookCA)
 	}
 	return strings.TrimRight(sb.String(), "\n")
 }
@@ -446,7 +446,9 @@ func (t *TUI) setCountry() {
 		t.printErrorBox("status", []string{t.localizer.Text("tui.invalid_country")})
 		return
 	}
-	t.sendAndPrint("COUNTRY=" + cc)
+	if err := t.sendAndPrint("COUNTRY=" + cc); err != nil {
+		t.printErrorBox("status", []string{err.Error()})
+	}
 }
 
 func (t *TUI) setServer() {
@@ -459,8 +461,13 @@ func (t *TUI) setServer() {
 	if port == "" {
 		port = "9000"
 	}
-	t.sendAndPrint("SERVER=" + addr)
-	t.sendAndPrint("PORT=" + port)
+	if err := t.sendAndPrint("SERVER=" + addr); err != nil {
+		t.printErrorBox("status", []string{err.Error()})
+		return
+	}
+	if err := t.sendAndPrint("PORT=" + port); err != nil {
+		t.printErrorBox("status", []string{err.Error()})
+	}
 }
 
 func (t *TUI) setWebhook() {

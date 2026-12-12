@@ -339,10 +339,14 @@ func RunGUI(bridge *serial.Bridge, store *storage.Store, telemetryState ...*serv
 			if reader == nil {
 				return
 			}
-			defer reader.Close()
 			data, err := io.ReadAll(io.LimitReader(reader, 8192))
+			closeErr := reader.Close()
 			if err != nil {
 				dialog.ShowError(err, provisioningWindow)
+				return
+			}
+			if closeErr != nil {
+				dialog.ShowError(closeErr, provisioningWindow)
 				return
 			}
 			go func() {
