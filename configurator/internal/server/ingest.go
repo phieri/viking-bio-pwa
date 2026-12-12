@@ -283,7 +283,11 @@ func (s *tcpIngestServer) handleConn(conn net.Conn) {
 	if s == nil || conn == nil {
 		return
 	}
-	defer conn.Close()
+	defer func() {
+		if err := conn.Close(); err != nil {
+			log.Printf("ingest: failed to close client connection: %v", err)
+		}
+	}()
 	remote := conn.RemoteAddr().String()
 	now := time.Now()
 	if !isAllowedRemoteAddr(remote) {

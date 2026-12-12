@@ -148,9 +148,13 @@ func (s *Store) AppendIngestFallback(record any) error {
 	if err != nil {
 		return fmt.Errorf("open fallback log: %w", err)
 	}
-	defer f.Close()
-	if _, err := f.Write(line); err != nil {
-		return fmt.Errorf("write fallback log: %w", err)
+	_, writeErr := f.Write(line)
+	closeErr := f.Close()
+	if writeErr != nil {
+		writeErr = fmt.Errorf("write fallback log: %w", writeErr)
 	}
-	return nil
+	if closeErr != nil {
+		closeErr = fmt.Errorf("close fallback log: %w", closeErr)
+	}
+	return errors.Join(writeErr, closeErr)
 }
