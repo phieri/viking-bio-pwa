@@ -3,7 +3,7 @@ module github.com/phieri/viking-bio-pwa/configurator
 go 1.27.0
 
 require (
-	fyne.io/fyne/v2 v2.8.4
+	fyne.io/fyne/v2 v2.8.5
 	github.com/grandcat/zeroconf v1.0.0
 	go.bug.st/serial v1.8.0
 	golang.org/x/term v0.49.0
